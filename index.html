@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Match Log">
+<meta name="theme-color" content="#1d6b3c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>Match Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a player's own matchday notebook, direct and sporty, no fluff.
+   IDEA: the team sheet / post-match report card a coach fills in.
+   PICTURE: a chalk-lined pitch you tap to mark the positions you played.
+   COLOUR and TYPE: turf green field, chalk white lines, kit-yellow accent; Barlow Condensed scoreboard figures + Barlow.
+   LAYOUT: green header band with season totals, tabs, one calm form column with the pitch on top. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f7f3,#0d1611);--card:light-dark(#ffffff,#15221a);--ink:light-dark(#13201a,#eef3ee);--mute:light-dark(#5b6b61,#9db1a4);
+--line:light-dark(#dfe5dd,#26382c);--turf:#1d6b3c;--turf2:#18603a;--chalk:#f4f7f2;--kit:#f5c400;--kitInk:#1b1a05;--bad:light-dark(#b3261e,#ff8a80);--good:light-dark(#1d6b3c,#6fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05}
+.top{background:var(--turf);color:var(--chalk);padding:calc(clamp(22px,4vw,44px) + env(safe-area-inset-top)) max(5vw,16px,env(safe-area-inset-right)) 0 max(5vw,16px,env(safe-area-inset-left))}
+.wrap{max-width:860px;margin:0 auto}
+h1{font-size:clamp(34px,6vw,52px);margin:0 0 4px;font-weight:800;text-wrap:balance}
+.sub{margin:0;opacity:.85}
+.tot{display:flex;flex-wrap:wrap;gap:8px 28px;margin:18px 0 20px}
+.tot div{display:flex;flex-direction:column}.tot b{font:700 32px/1 "Barlow Condensed",sans-serif}.tot span{font-size:13px;opacity:.85}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;color:var(--chalk);text-decoration:none;font-weight:600;padding:12px 18px;border-radius:10px 10px 0 0;min-height:44px}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
+main{padding:24px max(5vw,16px,env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) max(5vw,16px,env(safe-area-inset-left))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,3vw,24px);margin-bottom:16px}
+h2{font-size:28px;margin:0 0 14px}h3{font-size:20px;margin:0 0 10px}
+label,.lab{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+.hint{color:var(--mute);font-size:13px;font-weight:400}
+input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
+textarea{min-height:110px;resize:vertical}
+:focus-visible{outline:3px solid var(--kit);outline-offset:2px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:14px}
+.pitch{background:var(--turf);border-radius:12px;padding:10px;position:relative}
+.pitch svg{display:block;width:100%;height:auto}
+.pos{cursor:pointer}.pos circle{fill:rgba(255,255,255,.14);stroke:var(--chalk);stroke-width:.5;transition:fill .15s}
+.pos text{fill:var(--chalk);font:700 3.6px "Barlow Condensed",sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.pos[aria-pressed=true] circle{fill:var(--kit);stroke:var(--kit)}.pos[aria-pressed=true] text{fill:var(--kitInk)}
+.pos:focus{outline:none}.pos:focus-visible circle{stroke:var(--kit);stroke-width:1.2}
+.picked{margin-top:8px;color:var(--mute);font-size:14px}
+.score{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.score input{width:84px;text-align:center;font:700 34px/1 "Barlow Condensed",sans-serif;padding:8px}
+.score .dash{font:700 30px "Barlow Condensed",sans-serif}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:12px;align-items:center}
+.sl output{font:800 40px/1 "Barlow Condensed",sans-serif;text-align:right}
+input[type=range]{accent-color:var(--turf);padding:0;border:0;background:none}
+.step{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.step button{width:44px;border:0;background:transparent;color:var(--ink);font-size:22px;cursor:pointer}
+.step input{border:0;border-radius:0;text-align:center;font:700 22px "Barlow Condensed",sans-serif;background:transparent;-moz-appearance:textfield}
+.step input::-webkit-inner-spin-button{display:none}
+.btn{font:600 16px Barlow,sans-serif;min-height:44px;padding:10px 20px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--turf);border-color:var(--turf);color:var(--chalk)}
+.btn.pri:hover{background:var(--turf2)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.status{font-size:14px;color:var(--mute)}
+.m{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 16px;align-items:start}
+.res{font:800 15px "Barlow Condensed",sans-serif;width:34px;height:34px;border-radius:8px;display:grid;place-items:center;color:#fff}
+.W{background:var(--turf)}.D{background:#7a7f78}.L{background:#b3261e}
+.m .when{color:var(--mute);font-size:14px}.m .vs{font:700 22px "Barlow Condensed",sans-serif}
+.rate{font:800 38px/1 "Barlow Condensed",sans-serif;text-align:right}.rate small{display:block;font:500 12px Barlow,sans-serif;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chip{background:var(--kit);color:var(--kitInk);font:700 13px "Barlow Condensed",sans-serif;padding:2px 8px;border-radius:6px;letter-spacing:.02em}
+.stats{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--mute)}.stats b{color:var(--ink);font-family:"Barlow Condensed",sans-serif;font-size:17px}
+.notes{grid-column:1/-1;margin:6px 0 0;white-space:pre-wrap}
+.wg{margin-top:18px}.wg h3{margin-bottom:4px}
+.wr{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 64px;gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.wr label{margin:0;font-weight:500;font-size:15px}.wr output{font:700 20px "Barlow Condensed",sans-serif;text-align:right}.wr output.ch{color:#1971c2}
+.wprev{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.wprev div{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--mute)}
+@media(max-width:600px){.wr{grid-template-columns:minmax(0,1fr) 56px}.wr input{grid-column:1/-1;grid-row:2}}
+.badge{display:inline-grid;place-items:center;min-width:56px;height:44px;padding:0 10px;border-radius:10px;font:800 28px/1 "Barlow Condensed",sans-serif;color:#fff}
+.badge.sm{min-width:42px;height:30px;font-size:20px;border-radius:7px;margin-top:6px}
+.calc{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:16px;background:var(--bg)}
+.calc .cv{display:flex;gap:14px;align-items:center;font-weight:600}
+.why{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:2px 18px;font-size:14px}
+.why li{display:flex;gap:8px}.why b{font-family:"Barlow Condensed",sans-serif;font-size:16px;width:44px;text-align:right;flex:none}
+details.wd{grid-column:1/-1;font-size:14px}details.wd summary{cursor:pointer;color:var(--mute);min-height:32px}
+.m .acts{grid-column:1/-1}.m .btn{min-height:36px;padding:6px 14px;font-size:14px}
+.fig{position:relative;height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.leg{display:flex;gap:16px;font-size:14px;color:var(--mute);margin-bottom:8px}.leg i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:6px}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:600}
+.up{color:var(--good)}.dn{color:var(--bad)}
+.bar{display:grid;grid-template-columns:52px minmax(0,1fr) 44px;gap:10px;align-items:center;margin:6px 0}
+.bar div{height:14px;background:var(--line);border-radius:7px;overflow:hidden}.bar div i{display:block;height:100%;background:var(--turf)}
+.bar b{font-family:"Barlow Condensed",sans-serif;text-align:right}
+.focus li{margin-bottom:8px}
+.empty{text-align:center;color:var(--mute);padding:32px 12px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;gap:14px;align-items:center;z-index:9}
+.toast button{background:none;border:0;color:var(--kit);font:700 15px Barlow,sans-serif;cursor:pointer;min-height:36px}
+.banner{background:var(--kit);color:var(--kitInk);padding:10px 14px;border-radius:10px;margin-bottom:16px;display:none}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){nav a{padding:10px 11px;font-size:15px}table{font-size:13px}.rate{font-size:32px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <h1>Match log</h1>
+  <p class="sub">Your weekly games, rated by you.</p>
+  <div class="tot" id="tot"></div>
+  <nav aria-label="Views">
+    <a href="#log" data-v="log">Log match</a>
+    <a href="#history" data-v="history">History</a>
+    <a href="#progress" data-v="progress">Progress</a>
+    <a href="#weights" data-v="weights">Weights</a>
+    <a href="#backup" data-v="backup">Backup</a>
+  </nav>
+</div></header>
+<main class="wrap">
+<div class="banner" id="banner"></div>
+
+<section id="v-log">
+<form id="f" class="card" novalidate>
+  <h2 id="ftitle">Log a match</h2>
+  <div class="row" style="margin-bottom:16px">
+    <div><label for="date">Date</label><input type="date" id="date" required></div>
+    <div><label for="opp">Opponent <span class="hint">optional</span></label><input id="opp" autocomplete="off" placeholder="e.g. Sunday 5-a-side"></div>
+  </div>
+  <div style="margin-bottom:16px">
+    <span class="lab">Final score <span class="hint">your team first</span></span>
+    <div class="score"><input type="number" id="us" min="0" inputmode="numeric" aria-label="Your team's goals" value="0"><span class="dash">–</span><input type="number" id="them" min="0" inputmode="numeric" aria-label="Opponent's goals" value="0"></div>
+  </div>
+  <div style="margin-bottom:16px">
+    <span class="lab">Positions played <span class="hint">tap all that apply · attacking right</span></span>
+    <div class="pitch"><svg viewBox="0 0 105 68" id="pitch" role="group" aria-label="Pitch position picker"></svg></div>
+    <div class="picked" id="picked">None selected</div>
+  </div>
+  <div class="row" style="margin-bottom:16px">
+    <div><label for="rating">Your rating <span class="hint">how you think you played</span></label><div class="sl"><input type="range" id="rating" min="1" max="10" step="0.5" value="6.5"><output for="rating" id="ratingO">6.5</output></div></div>
+    <div><label for="phys">Physical (1–10)</label><div class="sl"><input type="range" id="phys" min="1" max="10" step="1" value="7"><output for="phys" id="physO">7</output></div></div>
+  </div>
+  <div class="row" id="steps" style="margin-bottom:16px"></div>
+  <div class="calc" aria-live="polite"><div class="cv"><span class="badge" id="calcV">6.0</span><span>Stats rating<br><span class="hint">worked out from everything you logged above, in the style of FotMob and SofaScore (my own model, not their formula). <a href="#weights">Adjust weights</a></span></span></div><ul class="why" id="calcWhy"></ul></div>
+  <div style="margin-bottom:18px"><label for="notes">Remarks</label><textarea id="notes" placeholder="What went well, what didn't, what to work on next week"></textarea></div>
+  <div class="acts"><button class="btn pri" type="submit" id="save">Save match</button><button class="btn" type="button" id="cancel" hidden>Cancel edit</button><span class="status" id="st" role="status"></span></div>
+</form>
+</section>
+
+<section id="v-history" hidden><div id="list"></div></section>
+
+<section id="v-progress" hidden><div id="prog"></div></section>
+
+<section id="v-backup" hidden>
+<div class="card"><h2>Backup and export</h2>
+<p style="margin-top:-6px">Your matches are stored only on this phone, inside this app. Export a backup every few weeks and save it to Files or iCloud Drive, so nothing is lost if you delete the app or change phones.</p>
+<p class="hint" id="bkinfo" style="font-size:15px"></p>
+<div class="acts" style="margin-bottom:22px"><button class="btn pri" type="button" id="exJson">Export backup (JSON)</button><button class="btn" type="button" id="exCsv">Export spreadsheet (CSV)</button></div>
+<h3>Restore or import</h3>
+<p class="hint" style="font-size:15px;margin-top:-4px">Pick a backup file. Matches already here are kept; matches in the file are added, and any with the same ID are updated.</p>
+<label class="btn" for="imFile" style="display:inline-flex;align-items:center;width:auto">Import backup file<input type="file" id="imFile" accept=".json,application/json" style="display:none"></label>
+<p class="status" id="bkst" role="status"></p>
+</div></section>
+
+<section id="v-weights" hidden>
+<div class="card"><h2>Rating weights</h2>
+<p class="hint" style="font-size:15px;margin-top:-6px">How much each action adds to or takes off your stats rating. Changes apply to every match straight away, past ones included, and save to your account.</p>
+<div class="wprev" id="wprev"></div>
+<div id="wlist"></div>
+<div class="acts" style="margin-top:18px"><button class="btn" type="button" id="wreset">Reset to defaults</button><span class="status" id="wst" role="status"></span></div>
+</div></section>
+</main>
+<div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="undo" type="button">Undo</button></div>
+
+<script>
+{
+const POS=[["GK",7,34],["LB",25,11],["CB",22,34],["RB",25,57],["CDM",40,34],["LM",58,11],["CM",54,34],["RM",58,57],["CAM",68,34],["LW",82,13],["RW",82,55],["ST",93,34]];
+const STEPS=[["missed","Passes missed"],["goals","Goals"],["assists","Assists"],["won","Balls won"],["tw","Tackles won"],["tl","Tackles lost"],["dc","Dribbles completed"],["dm","Dribbles missed"],["shots","Shots taken"],["cc","Chances created"],["disp","Dispossessed"]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const pd=s=>{const[a,b,c]=String(s).split("-").map(Number);return new Date(a,(b||1)-1,c||1)};
+const fmt=s=>pd(s).toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short",year:"numeric"});
+const n=v=>Number.isFinite(+v)?+v:0;
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+const r1=v=>(Math.round(v*10)/10).toString();
+const res=m=>n(m.us)>n(m.them)?"W":n(m.us)<n(m.them)?"L":"D";
+
+let matches=[],editId=null,sel=new Set(),lastDeleted=null;
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){localStorage.setItem(k,JSON.stringify(v))}};
+const sortM=()=>matches.sort((a,b)=>String(b.date).localeCompare(String(a.date))||n(b.created)-n(a.created));
+function persist(){LS.set("ml-matches",matches)}
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+/* pitch */
+const pitch=$("pitch");
+pitch.innerHTML=`<g fill="none" stroke="rgba(255,255,255,.55)" stroke-width=".5">
+<rect x="1" y="1" width="103" height="66"/><line x1="52.5" y1="1" x2="52.5" y2="67"/><circle cx="52.5" cy="34" r="9.15"/>
+<rect x="1" y="13.85" width="16.5" height="40.3"/><rect x="87.5" y="13.85" width="16.5" height="40.3"/>
+<rect x="1" y="24.85" width="5.5" height="18.3"/><rect x="98.5" y="24.85" width="5.5" height="18.3"/></g>
+<g fill="rgba(255,255,255,.04)">${[0,1,2,3,4,5,6].map(i=>i%2?`<rect x="${1+i*14.7}" y="1" width="14.7" height="66"/>`:"").join("")}</g>`+
+POS.map(([p,x,y])=>`<g class="pos" role="button" tabindex="0" aria-pressed="false" data-p="${p}" aria-label="${p}"><circle cx="${x}" cy="${y}" r="5.6"/><text x="${x}" y="${y}">${p}</text></g>`).join("");
+function paintPos(){pitch.querySelectorAll(".pos").forEach(g=>g.setAttribute("aria-pressed",sel.has(g.dataset.p)));
+  const o=POS.map(p=>p[0]).filter(p=>sel.has(p));$("picked").textContent=o.length?"Selected: "+o.join(", "):"None selected"}
+function togglePos(g){const p=g.dataset.p;sel.has(p)?sel.delete(p):sel.add(p);paintPos();saveDraft()}
+pitch.addEventListener("click",e=>{const g=e.target.closest(".pos");if(g)togglePos(g)});
+pitch.addEventListener("keydown",e=>{const g=e.target.closest(".pos");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();togglePos(g)}});
+
+/* steppers */
+$("steps").innerHTML=STEPS.map(([k,l])=>`<div><label for="${k}">${l}</label><div class="step"><button type="button" data-d="-1" data-k="${k}" aria-label="Decrease ${l}">−</button><input type="number" id="${k}" min="0" value="0" inputmode="numeric"><button type="button" data-d="1" data-k="${k}" aria-label="Increase ${l}">+</button></div></div>`).join("");
+$("steps").addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(!b)return;const i=$(b.dataset.k);i.value=Math.max(0,n(i.value)+ +b.dataset.d);saveDraft()});
+["rating","phys"].forEach(k=>$(k).addEventListener("input",()=>{$(k+"O").textContent=$(k).value}));
+
+/* form */
+const FIELDS=["date","opp","us","them","rating","phys","notes",...STEPS.map(s=>s[0])];
+function readForm(){const m={date:$("date").value||today(),opp:$("opp").value.trim().slice(0,80),us:Math.max(0,n($("us").value)),them:Math.max(0,n($("them").value)),
+  pos:POS.map(p=>p[0]).filter(p=>sel.has(p)),rating:n($("rating").value),phys:n($("phys").value),notes:$("notes").value.slice(0,4000)};
+  STEPS.forEach(([k])=>m[k]=Math.max(0,Math.round(n($(k).value))));return m}
+function fillForm(m){m=m||{};$("date").value=m.date||today();$("opp").value=m.opp||"";$("us").value=m.us??0;$("them").value=m.them??0;
+  $("rating").value=m.rating??6.5;$("phys").value=m.phys??7;$("ratingO").textContent=$("rating").value;$("physO").textContent=$("phys").value;
+  $("notes").value=m.notes||"";STEPS.forEach(([k])=>$(k).value=m[k]??0);sel=new Set(m.pos||[]);paintPos();updateCalc()}
+function saveDraft(){updateCalc();if(editId)return;try{localStorage.setItem("ml-draft",JSON.stringify(readForm()))}catch(e){}}
+$("f").addEventListener("input",saveDraft);
+function resetForm(){editId=null;$("ftitle").textContent="Log a match";$("save").textContent="Save match";$("cancel").hidden=true;fillForm();try{localStorage.removeItem("ml-draft")}catch(e){}}
+$("cancel").addEventListener("click",()=>{resetForm();location.hash="#history"});
+$("f").addEventListener("submit",async e=>{e.preventDefault();
+  const m=readForm();if(!m.pos.length){$("st").textContent="Pick at least one position on the pitch.";return}
+  const now=Date.now();$("save").disabled=true;$("st").textContent="Saving…";
+  try{if(editId){const i=matches.findIndex(x=>x.id===editId);const old=matches[i]||{};const rec={...m,id:editId,created:old.created||now,updated:now};i>=0?matches[i]=rec:matches.push(rec)}
+    else matches.push({...m,id:newId(),created:now,updated:now});
+    sortM();persist();renderAll();
+    const was=!!editId;resetForm();$("st").textContent=was?"Changes saved.":"Match saved.";if(was)location.hash="#history"}
+  catch(err){$("st").textContent="Couldn't save: the phone's storage for this app may be full. Export a backup."}
+  finally{$("save").disabled=false}});
+
+/* stats rating: a points model in the spirit of FotMob / SofaScore (not their formula); weights editable in #weights */
+const DEF=new Set(["GK","CB","LB","RB","CDM"]);
+const WSPEC=[["Starting point",[["base","Everyone starts at",4,7,0.1]]],
+ ["Attacking",[["goal","Goal",0,2,0.05],["goalDef","Extra per goal when playing defence",0,1,0.05],["assist","Assist",0,1.5,0.05],["cc","Chance created",0,0.6,0.01],["shot","Shot taken",0,0.3,0.01]]],
+ ["On the ball",[["dc","Dribble completed",0,0.4,0.01],["dm","Dribble missed",-0.4,0,0.01],["missed","Pass missed",-0.3,0,0.01],["disp","Dispossessed",-0.4,0,0.01]]],
+ ["Defending",[["won","Ball won",0,0.3,0.01],["wonDef","Extra per ball won when playing defence",0,0.2,0.01],["tw","Tackle won",0,0.4,0.01],["tl","Tackle lost",-0.4,0,0.01],["cs","Clean sheet (defensive positions)",0,1.5,0.05],["csGk","Clean sheet as goalkeeper",0,2,0.05],["conceded","Goal conceded (defensive positions)",-0.5,0,0.01]]],
+ ["Result and fitness",[["win","Team won",0,1,0.05],["loss","Team lost",-1,0,0.05],["phys","Per physical point above or below 6",0,0.3,0.01]]]];
+const DEFW={base:6,goal:1,goalDef:0.3,assist:0.7,cc:0.25,shot:0.05,dc:0.12,dm:-0.05,missed:-0.06,disp:-0.1,won:0.08,wonDef:0.04,tw:0.12,tl:-0.1,cs:0.6,csGk:0.8,conceded:-0.12,win:0.3,loss:-0.3,phys:0.05};
+let W={...DEFW};
+const pl=(c,w)=>c+" "+w+(c===1?"":"s");
+function calc(m){const ps=m.pos||[],d=ps.length?ps.filter(p=>DEF.has(p)).length/ps.length:0,gk=ps.includes("GK"),it=[];
+  const add=(l,c,w)=>{if(c&&Math.abs(c*w)>=0.005)it.push([l,c*w])};
+  add(pl(n(m.goals),"goal"),n(m.goals),W.goal+W.goalDef*d);
+  add(pl(n(m.assists),"assist"),n(m.assists),W.assist);
+  add(pl(n(m.cc),"chance")+" created",n(m.cc),W.cc);
+  add(pl(n(m.shots),"shot"),n(m.shots),W.shot);
+  add(n(m.dc)+" dribbles completed",n(m.dc),W.dc);
+  add(n(m.dm)+" dribbles missed",n(m.dm),W.dm);
+  add(n(m.won)+" balls won",n(m.won),W.won+W.wonDef*d);
+  add(pl(n(m.tw),"tackle")+" won",n(m.tw),W.tw);
+  add(pl(n(m.tl),"tackle")+" lost",n(m.tl),W.tl);
+  add(n(m.missed)+(n(m.missed)===1?" pass":" passes")+" missed",n(m.missed),W.missed);
+  add("Dispossessed "+n(m.disp)+"×",n(m.disp),W.disp);
+  const r=res(m);if(r!=="D")add(r==="W"?"Team won":"Team lost",1,r==="W"?W.win:W.loss);
+  if(d>0){if(n(m.them)===0)add("Clean sheet",1,gk?W.csGk:W.cs*d);else add(pl(n(m.them),"goal")+" conceded",n(m.them),W.conceded*d)}
+  if(n(m.phys)!==6)add("Physical "+n(m.phys)+"/10",n(m.phys)-6,W.phys);
+  const v=Math.max(3,Math.min(10,W.base+it.reduce((a,x)=>a+x[1],0)));
+  return{v:Math.round(v*10)/10,it:it.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))}}
+const bandC=v=>v>=8?"#1971c2":v>=7?"#2b8a3e":v>=6?"#d08c00":"#c92a2a";
+const badge=(v,c)=>`<span class="badge ${c||""}" style="background:${bandC(v)}">${esc(v.toFixed(1))}</span>`;
+const whyList=c=>`<ul class="why"><li><b>${esc(W.base.toFixed(1))}</b>Starting point</li>${c.it.slice(0,8).map(([l,v])=>`<li><b class="${v>0?"up":"dn"}">${v>0?"+":"−"}${Math.abs(v).toFixed(2)}</b>${esc(l)}</li>`).join("")}</ul>`;
+function updateCalc(){const c=calc(readForm());$("calcV").textContent=c.v.toFixed(1);$("calcV").style.background=bandC(c.v);$("calcWhy").innerHTML=whyList(c).replace(/^<ul class="why">|<\/ul>$/g,"")}
+
+/* history */
+function card(m){const r=res(m);const tk=n(m.tw)+n(m.tl);
+  return `<article class="card m"><div class="res ${r}" aria-label="${r==="W"?"Win":r==="L"?"Loss":"Draw"}">${r}</div>
+  <div><div class="when">${esc(fmt(m.date))}</div><div class="vs">${n(m.us)}–${n(m.them)}${m.opp?" vs "+esc(m.opp):""}</div>
+  <div class="chips">${(m.pos||[]).map(p=>`<span class="chip">${esc(p)}</span>`).join("")}</div></div>
+  <div class="rate">${esc(r1(n(m.rating)))}<small>your rating</small>${badge(calc(m).v,"sm")}<small>stats rating</small></div>
+  <div class="stats" style="grid-column:1/-1"><span><b>${n(m.goals)}</b> goal${n(m.goals)===1?"":"s"}</span><span><b>${n(m.assists)}</b> assist${n(m.assists)===1?"":"s"}</span><span><b>${n(m.missed)}</b> passes missed</span><span><b>${n(m.won)}</b> balls won</span><span><b>${n(m.tw)}/${tk}</b> tackles won</span><span><b>${n(m.phys)}</b>/10 physical</span>${m.dc!==undefined?`<span><b>${n(m.dc)}/${n(m.dc)+n(m.dm)}</b> dribbles</span><span><b>${n(m.shots)}</b> shots</span><span><b>${n(m.cc)}</b> chances created</span><span><b>${n(m.disp)}</b> dispossessed</span>`:""}</div>
+  <details class="wd"><summary>Why ${esc(calc(m).v.toFixed(1))}?</summary>${whyList(calc(m))}</details>
+  ${m.notes?`<p class="notes">${esc(m.notes)}</p>`:""}
+  <div class="acts"><button class="btn" data-edit="${esc(m.id)}">Edit</button><button class="btn" data-del="${esc(m.id)}">Delete</button></div></article>`}
+function renderList(){$("list").innerHTML=matches.length?`<h2>${matches.length} match${matches.length>1?"es":""}</h2>`+matches.map(card).join(""):
+  `<div class="card empty"><h3>No matches yet</h3><p>Log your first game and it shows up here.</p><a class="btn pri" href="#log" style="display:inline-block;text-decoration:none">Log a match</a></div>`}
+$("list").addEventListener("click",async e=>{const ed=e.target.closest("[data-edit]"),dl=e.target.closest("[data-del]");
+  if(ed){const m=matches.find(x=>x.id===ed.dataset.edit);if(!m)return;editId=m.id;fillForm(m);$("ftitle").textContent="Edit match";$("save").textContent="Save changes";$("cancel").hidden=false;$("st").textContent="";location.hash="#log"}
+  if(dl){const m=matches.find(x=>x.id===dl.dataset.del);if(!m)return;
+    matches=matches.filter(x=>x!==m);persist();lastDeleted=m;renderAll();toast("Match deleted")}});
+let tt;function toast(t,noUndo){$("tmsg").textContent=t;$("undo").hidden=!!noUndo;$("toast").style.display="flex";clearTimeout(tt);tt=setTimeout(()=>{$("toast").style.display="none";lastDeleted=null},7000)}
+$("undo").addEventListener("click",()=>{if(!lastDeleted)return;matches.push(lastDeleted);lastDeleted=null;sortM();persist();renderAll();$("toast").style.display="none"});
+
+/* totals */
+function renderTot(){const g=matches.length,w=matches.filter(m=>res(m)==="W").length;
+  const t=[[g,"matches"],[g?r1(avg(matches.map(m=>n(m.rating)))):"–","your avg rating"],[g?r1(avg(matches.map(m=>calc(m).v))):"–","avg stats rating"],[matches.reduce((a,m)=>a+n(m.goals),0),"goals"],[matches.reduce((a,m)=>a+n(m.assists),0),"assists"],[g?Math.round(w/g*100)+"%":"–","win rate"]];
+  $("tot").innerHTML=t.map(([v,l])=>`<div><b>${esc(v)}</b><span>${l}</span></div>`).join("")}
+
+/* progress */
+const METRICS=[["rating","Your rating",1],["calc","Stats rating",1],["phys","Physical",1],["missed","Passes missed",-1],["won","Balls won",1],["tacklePct","Tackle success %",1],["ga","Goals + assists",1],["shots","Shots",1],["cc","Chances created",1],["dribPct","Dribble success %",1],["disp","Dispossessed",-1]];
+const val=(m,k)=>k==="calc"?calc(m).v:k==="tacklePct"?(n(m.tw)+n(m.tl)?n(m.tw)/(n(m.tw)+n(m.tl))*100:null):k==="dribPct"?(n(m.dc)+n(m.dm)?n(m.dc)/(n(m.dc)+n(m.dm))*100:null):k==="ga"?n(m.goals)+n(m.assists):m[k]===undefined?null:n(m[k]);
+const mavg=(arr,k)=>{const v=arr.map(m=>val(m,k)).filter(x=>x!==null);return v.length?avg(v):null};
+let chartObs=null;
+function renderProg(){const asc=[...matches].reverse();const box=$("prog");if(chartObs){chartObs.disconnect();chartObs=null}
+  if(asc.length<2){box.innerHTML=`<div class="card empty"><h3>Not enough games yet</h3><p>Log at least two matches to see trends. After five or more, this page compares your recent form with your earlier games and flags what needs work.</p></div>`;return}
+  const k=Math.min(5,Math.floor(asc.length/2)),recent=asc.slice(-k),earlier=asc.slice(0,-k);
+  const rows=METRICS.map(([key,label,dir])=>{const a=mavg(asc,key),r=mavg(recent,key),e=mavg(earlier,key);const d=r!==null&&e!==null?(r-e)*dir:null;
+    return{key,label,a,r,e,d}});
+  const f=v=>v===null?"–":r1(v);
+  const worse=rows.filter(x=>x.d!==null&&x.d<-0.05).sort((a,b)=>a.d-b.d),better=rows.filter(x=>x.d!==null&&x.d>0.05).sort((a,b)=>b.d-a.d);
+  const byPos={};asc.forEach(m=>(m.pos||[]).forEach(p=>(byPos[p]=byPos[p]||[]).push(n(m.rating))));
+  const posRows=Object.entries(byPos).map(([p,v])=>[p,avg(v),v.length]).sort((a,b)=>b[1]-a[1]);
+  const gap=avg(asc.map(m=>n(m.rating)))-avg(asc.map(m=>calc(m).v));
+  const lowPhys=recent.filter(m=>n(m.phys)<=5).length;
+  const focus=[];
+  worse.slice(0,3).forEach(x=>focus.push(`<li><b>${esc(x.label)}</b> has slipped: ${f(x.e)} earlier vs ${f(x.r)} in your last ${k}.</li>`));
+  const tp=mavg(asc,"tacklePct");if(tp!==null&&tp<55)focus.push(`<li><b>Tackling</b>: you win ${Math.round(tp)}% of your tackles overall. Work on timing and body position.</li>`);
+  const dp=mavg(asc,"dribPct");if(dp!==null&&dp<50)focus.push(`<li><b>Dribbling</b>: only ${Math.round(dp)}% of your dribbles come off. Pick your moments, or release the ball earlier.</li>`);
+  if(lowPhys)focus.push(`<li><b>Fitness</b>: ${lowPhys} of your last ${k} games felt physically weak (5 or under). Your gym routine could target this.</li>`);
+  if(posRows.length>1)focus.push(`<li><b>Best position</b> so far is ${esc(posRows[0][0])} (avg ${r1(posRows[0][1])}); weakest is ${esc(posRows.at(-1)[0])} (avg ${r1(posRows.at(-1)[1])}).</li>`);
+  if(gap>0.5)focus.push(`<li><b>Self-assessment</b>: you rate yourself ${r1(gap)} higher on average than your stats do. Look at which actions your stats rating is missing.</li>`);
+  else if(gap<-0.5)focus.push(`<li><b>Self-assessment</b>: your stats rate you ${r1(-gap)} higher on average than you rate yourself. You may be too hard on yourself.</li>`);
+  if(!focus.length)focus.push(`<li>Nothing is trending down. Keep logging to sharpen the picture.</li>`);
+  const mx=Math.max(...posRows.map(p=>p[1]),1);
+  box.innerHTML=`<div class="card"><h2>Rating over time</h2><div class="leg"><span><i style="background:var(--turf)"></i>Your rating</span><span><i style="background:#1971c2"></i>Stats rating</span><span><i style="background:var(--kit)"></i>Physical</span></div><div class="fig"><svg id="chart" aria-label="Line chart of your rating, stats rating and physical score per game"></svg></div></div>
+  <div class="card"><h2>What needs work</h2><ul class="focus">${focus.join("")}</ul>${better.length?`<p class="hint">Improving: ${better.map(x=>esc(x.label)).join(", ")}.</p>`:""}</div>
+  <div class="card"><h2>Recent form vs earlier</h2><div class="scroll"><table><thead><tr><th>Per game</th><th>All ${asc.length}</th><th>Earlier</th><th>Last ${k}</th></tr></thead><tbody>
+  ${rows.map(x=>`<tr><td>${esc(x.label)}</td><td>${f(x.a)}</td><td>${f(x.e)}</td><td class="${x.d===null?"":x.d>0.05?"up":x.d<-0.05?"dn":""}">${f(x.r)}${x.d===null||Math.abs(x.d)<=0.05?"":x.d>0?" ▲":" ▼"}</td></tr>`).join("")}</tbody></table></div>
+  <p class="hint">▲ better, ▼ worse. For passes missed and dispossessed, fewer is better.</p></div>
+  <div class="card"><h2>Average rating by position</h2>${posRows.map(([p,v,c])=>`<div class="bar"><span>${esc(p)}</span><div><i style="width:${v/mx*100}%"></i></div><b>${r1(v)}</b></div><div class="hint" style="margin:-4px 0 6px 62px">${c} game${c>1?"s":""}</div>`).join("")}</div>`;
+  const s=$("chart");
+  const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;const L=28,R=10,T=10,B=26,iw=W-L-R,ih=H-T-B;
+    const x=i=>L+(asc.length===1?iw/2:i/(asc.length-1)*iw),y=v=>T+ih-(v-0)/10*ih;
+    const line=(f,c)=>`<polyline fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" points="${asc.map((m,i)=>x(i)+","+y(f(m))).join(" ")}"/>`+asc.map((m,i)=>`<circle cx="${x(i)}" cy="${y(f(m))}" r="3.5" fill="${c}"><title>${esc(fmt(m.date))}: ${esc(r1(f(m)))}</title></circle>`).join("");
+    const grid=[0,2,4,6,8,10].map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${v}</text>`).join("");
+    const step=Math.max(1,Math.ceil(asc.length/(W<520?4:8)));
+    const xl=asc.map((m,i)=>i%step&&i!==asc.length-1?"":`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mute)">${esc(pd(m.date).toLocaleDateString(undefined,{day:"numeric",month:"short"}))}</text>`).join("");
+    s.innerHTML=grid+xl+line(m=>n(m.phys),"var(--kit)")+line(m=>calc(m).v,"#1971c2")+line(m=>n(m.rating),"var(--turf)")};
+  chartObs=new ResizeObserver(draw);chartObs.observe(s)}
+
+/* routing */
+const VIEWS=["log","history","progress","weights","backup"];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"log";
+  VIEWS.forEach(x=>{$("v-"+x).hidden=x!==v;const a=document.querySelector(`nav a[data-v=${x}]`);if(x===v){a.setAttribute("aria-current","page");a.parentNode.scrollTo({left:a.offsetLeft-16})}else a.removeAttribute("aria-current")});
+  if(v==="progress")renderProg();if(v==="weights")renderW();if(v==="backup")renderBk()}
+addEventListener("hashchange",route);
+function renderAll(){renderTot();renderList();if(location.hash==="#progress")renderProg();if(location.hash==="#weights")renderW()}
+
+/* weights editor */
+const sgn=v=>(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(2);
+function renderWPrev(){const last=matches[0];const a=matches.length?avg(matches.map(m=>calc(m).v)):null;
+  $("wprev").innerHTML=matches.length?`<div>${badge(calc(last).v,"sm")}<span>Latest match${last.opp?" vs "+esc(last.opp):""}</span></div><div>${badge(Math.round(a*10)/10,"sm")}<span>Average across ${matches.length} match${matches.length>1?"es":""}</span></div>`:`<div>Log a match to see how these weights rate it.</div>`}
+function renderW(){if(!$("wlist").children.length)$("wlist").innerHTML=WSPEC.map(([g,rows])=>`<div class="wg"><h3>${g}</h3>${rows.map(([k,l,mi,ma,st])=>`<div class="wr"><label for="w-${k}">${l}</label><input type="range" id="w-${k}" data-w="${k}" min="${mi}" max="${ma}" step="${st}"><output id="wo-${k}"></output></div>`).join("")}</div>`).join("");
+  WSPEC.forEach(([,rows])=>rows.forEach(([k])=>{const i=$("w-"+k);if(document.activeElement!==i)i.value=W[k];paintWo(k)}));renderWPrev()}
+function paintWo(k){const o=$("wo-"+k);o.textContent=k==="base"?W[k].toFixed(1):sgn(W[k]);o.classList.toggle("ch",Math.abs(W[k]-DEFW[k])>1e-9);o.title="Default "+(k==="base"?DEFW[k]:sgn(DEFW[k]))}
+function saveW(){try{LS.set("ml-weights",W);$("wst").textContent="Saved."}catch(e){$("wst").textContent="Couldn't save."}}
+$("wlist").addEventListener("input",e=>{const k=e.target.dataset.w;if(!k)return;W[k]=Math.round(+e.target.value*1000)/1000;paintWo(k);renderWPrev();updateCalc()});
+$("wlist").addEventListener("change",e=>{if(e.target.dataset.w){renderAll();saveW()}});
+$("wreset").addEventListener("click",()=>{W={...DEFW};renderW();renderAll();updateCalc();saveW()});
+
+/* backup */
+const CSVCOLS=["date","opp","us","them","pos","rating","stats_rating","phys","missed","goals","assists","shots","cc","dc","dm","won","tw","tl","disp","notes"];
+const CSVHEAD=["Date","Opponent","Our goals","Their goals","Positions","Your rating","Stats rating","Physical","Passes missed","Goals","Assists","Shots","Chances created","Dribbles completed","Dribbles missed","Balls won","Tackles won","Tackles lost","Dispossessed","Remarks"];
+const csvCell=v=>{v=String(v??"");if(/^[=+\-@]/.test(v))v="'"+v;return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+function toCSV(){return [CSVHEAD.join(","),...[...matches].reverse().map(m=>CSVCOLS.map(k=>csvCell(k==="pos"?(m.pos||[]).join(" "):k==="stats_rating"?calc(m).v:m[k])).join(","))].join("\r\n")}
+async function giveFile(name,type,text){const f=new File([text],name,{type});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return true}}catch(e){if(e&&e.name==="AbortError")return false}
+  const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);return true}
+function renderBk(){const lb=LS.get("ml-lastbackup",0);$("bkinfo").textContent=`${matches.length} match${matches.length===1?"":"es"} on this phone. `+(lb?"Last backup: "+new Date(lb).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})+".":"No backup exported yet.")}
+$("exJson").addEventListener("click",async()=>{const ok=await giveFile(`match-log-backup-${today()}.json`,"application/json",JSON.stringify({app:"match-log",version:1,exported:new Date().toISOString(),weights:W,matches},null,1));
+  if(ok){LS.set("ml-lastbackup",Date.now());renderBk();checkBackup();$("bkst").textContent="Backup exported."}});
+$("exCsv").addEventListener("click",()=>giveFile(`match-log-${today()}.csv`,"text/csv",toCSV()));
+const NUMK=["us","them","rating","phys","missed","goals","assists","won","tw","tl","dc","dm","shots","cc","disp","created","updated"];
+function clean(m){if(!m||typeof m!=="object"||!/^\d{4}-\d{2}-\d{2}$/.test(String(m.date)))return null;
+  const o={id:String(m.id||newId()).slice(0,60),date:String(m.date),opp:String(m.opp||"").slice(0,80),notes:String(m.notes||"").slice(0,4000),pos:Array.isArray(m.pos)?m.pos.map(String).filter(p=>POS.some(q=>q[0]===p)):[]};
+  NUMK.forEach(k=>{if(m[k]!==undefined&&Number.isFinite(+m[k]))o[k]=+m[k]});return o}
+$("imFile").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{const d=JSON.parse(await f.text());const arr=Array.isArray(d)?d:d.matches;if(!Array.isArray(arr))throw 0;
+    let add=0,upd=0;arr.map(clean).filter(Boolean).forEach(m=>{const i=matches.findIndex(x=>x.id===m.id);if(i>=0){matches[i]=m;upd++}else{matches.push(m);add++}});
+    if(d.weights&&typeof d.weights==="object"){for(const k in DEFW)if(Number.isFinite(d.weights[k]))W[k]=d.weights[k];saveW()}
+    sortM();persist();renderAll();updateCalc();renderBk();checkBackup();$("bkst").textContent=`Imported: ${add} new, ${upd} updated.`}
+  catch(err){$("bkst").textContent="That file isn't a Match Log backup."}});
+const banner=t=>{$("banner").textContent=t;$("banner").style.display=t?"block":"none"};
+function checkBackup(){const lb=LS.get("ml-lastbackup",0);banner(matches.length>=3&&Date.now()-lb>30*864e5?"It's been a while since your last backup. Export one from the Backup tab.":"")}
+
+/* boot */
+matches=LS.get("ml-matches",[]);if(!Array.isArray(matches))matches=[];matches=matches.map(clean).filter(Boolean);sortM();
+{const w=LS.get("ml-weights",{});for(const k in DEFW)if(w&&Number.isFinite(w[k]))W[k]=w[k]}
+try{const d=JSON.parse(localStorage.getItem("ml-draft")||"null");fillForm(d)}catch(e){fillForm()}
+route();renderAll();checkBackup();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
