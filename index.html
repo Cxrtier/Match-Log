@@ -81,6 +81,13 @@ input[type=range]{accent-color:var(--turf);padding:0;border:0;background:none}
 .wprev{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
 .wprev div{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--mute)}
 @media(max-width:600px){.wr{grid-template-columns:minmax(0,1fr) 56px}.wr input{grid-column:1/-1;grid-row:2}}
+select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
+.plist{display:flex;flex-wrap:wrap;gap:8px}.plist button{font:600 15px Barlow,sans-serif;min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.plist button[aria-pressed=true]{background:#1971c2;border-color:#1971c2;color:#fff}.plist small{opacity:.7;font-weight:500}
+.radar{position:relative;height:360px}.radar>svg{position:absolute;inset:0;width:100%;height:100%}
+.pk{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}.pk h2{margin:0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.lk li{margin-bottom:6px}.linkbtn{background:none;border:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;padding:4px 0;min-height:32px;text-align:left}
 .badge{display:inline-grid;place-items:center;min-width:56px;height:44px;padding:0 10px;border-radius:10px;font:800 28px/1 "Barlow Condensed",sans-serif;color:#fff}
 .badge.sm{min-width:42px;height:30px;font-size:20px;border-radius:7px;margin-top:6px}
 .calc{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:16px;background:var(--bg)}
@@ -117,6 +124,7 @@ th{font-size:13px;color:var(--mute);font-weight:600}
     <a href="#history" data-v="history">History</a>
     <a href="#progress" data-v="progress">Progress</a>
     <a href="#weights" data-v="weights">Weights</a>
+    <a href="#compare" data-v="compare">Compare</a>
     <a href="#backup" data-v="backup">Backup</a>
   </nav>
 </div></header>
@@ -143,6 +151,7 @@ th{font-size:13px;color:var(--mute);font-weight:600}
     <div><label for="rating">Your rating <span class="hint">how you think you played</span></label><div class="sl"><input type="range" id="rating" min="1" max="10" step="0.5" value="6.5"><output for="rating" id="ratingO">6.5</output></div></div>
     <div><label for="phys">Physical (1–10)</label><div class="sl"><input type="range" id="phys" min="1" max="10" step="1" value="7"><output for="phys" id="physO">7</output></div></div>
   </div>
+  <div style="margin-bottom:16px"><label for="pc">Pass completion <span class="hint">your best guess: of all the passes you tried, how many reached a teammate?</span></label><div class="sl"><input type="range" id="pc" min="0" max="100" step="5" value="75"><output for="pc" id="pcO">75%</output></div></div>
   <div class="row" id="steps" style="margin-bottom:16px"></div>
   <div class="calc" aria-live="polite"><div class="cv"><span class="badge" id="calcV">6.0</span><span>Stats rating<br><span class="hint">worked out from everything you logged above, in the style of FotMob and SofaScore (my own model, not their formula). <a href="#weights">Adjust weights</a></span></span></div><ul class="why" id="calcWhy"></ul></div>
   <div style="margin-bottom:18px"><label for="notes">Remarks</label><textarea id="notes" placeholder="What went well, what didn't, what to work on next week"></textarea></div>
@@ -153,6 +162,22 @@ th{font-size:13px;color:var(--mute);font-weight:600}
 <section id="v-history" hidden><div id="list"></div></section>
 
 <section id="v-progress" hidden><div id="prog"></div></section>
+
+<section id="v-compare" hidden>
+<div class="card"><h2>You vs the pros</h2>
+<p style="margin-top:-6px">Your logged matches, scaled to per 90 minutes, compared with well-known professionals. Each area is scored 0–100 against the players in this list, so 50 means middle of the pack.</p>
+<div class="row"><div><label for="ph">Your height (cm)</label><input type="number" id="ph" inputmode="numeric" min="120" max="230" placeholder="e.g. 178"></div>
+<div><label for="pw">Your weight (kg)</label><input type="number" id="pw" inputmode="numeric" min="35" max="160" placeholder="e.g. 72"></div>
+<div><label for="pb">Your build</label><select id="pb"><option value="">Choose…</option><option>Slim</option><option>Average</option><option>Athletic</option><option>Muscular</option><option>Stocky</option></select></div></div>
+</div>
+<div class="card"><h2>Pick a player</h2>
+<div class="row" style="margin-bottom:10px"><div><label for="ps">Search</label><input id="ps" type="search" placeholder="Name or club" autocomplete="off"></div>
+<div><label for="pl">League</label><select id="pl"><option value="">All leagues</option></select></div>
+<div><label for="pg">Position</label><select id="pg"><option value="">All positions</option></select></div></div>
+<div class="plist" id="plist"></div></div>
+<div id="cmp"></div>
+<p class="hint">Player numbers are approximate league averages per 90 minutes for the 2024-25 season (2025 for MLS, Saudi Pro League and Brazil), compiled by Claude from public stats it already knew, not official data. Clubs are as of that season. Heights and weights come from public player profiles. Your numbers come from your own estimates, often in smaller games, so treat this as a comparison of playing style rather than level. Goalkeepers aren't included.</p>
+</section>
 
 <section id="v-backup" hidden>
 <div class="card"><h2>Backup and export</h2>
@@ -175,10 +200,11 @@ th{font-size:13px;color:var(--mute);font-weight:600}
 </main>
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="undo" type="button">Undo</button></div>
 
+<script src="players.js"></script>
 <script>
 {
 const POS=[["GK",7,34],["LB",25,11],["CB",22,34],["RB",25,57],["CDM",40,34],["LM",58,11],["CM",54,34],["RM",58,57],["CAM",68,34],["LW",82,13],["RW",82,55],["ST",93,34]];
-const STEPS=[["missed","Passes missed"],["goals","Goals"],["assists","Assists"],["won","Balls won"],["tw","Tackles won"],["tl","Tackles lost"],["dc","Dribbles completed"],["dm","Dribbles missed"],["shots","Shots taken"],["cc","Chances created"],["disp","Dispossessed"]];
+const STEPS=[["mins","Minutes played"],["missed","Passes missed"],["goals","Goals"],["assists","Assists"],["won","Balls won"],["tw","Tackles won"],["tl","Tackles lost"],["dc","Dribbles completed"],["dm","Dribbles missed"],["shots","Shots taken"],["cc","Chances created"],["disp","Dispossessed"]];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
@@ -210,18 +236,19 @@ pitch.addEventListener("click",e=>{const g=e.target.closest(".pos");if(g)toggleP
 pitch.addEventListener("keydown",e=>{const g=e.target.closest(".pos");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();togglePos(g)}});
 
 /* steppers */
-$("steps").innerHTML=STEPS.map(([k,l])=>`<div><label for="${k}">${l}</label><div class="step"><button type="button" data-d="-1" data-k="${k}" aria-label="Decrease ${l}">−</button><input type="number" id="${k}" min="0" value="0" inputmode="numeric"><button type="button" data-d="1" data-k="${k}" aria-label="Increase ${l}">+</button></div></div>`).join("");
-$("steps").addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(!b)return;const i=$(b.dataset.k);i.value=Math.max(0,n(i.value)+ +b.dataset.d);saveDraft()});
+$("steps").innerHTML=STEPS.map(([k,l])=>`<div><label for="${k}">${l}</label><div class="step"><button type="button" data-d="-${k==="mins"?5:1}" data-k="${k}" aria-label="Decrease ${l}">−</button><input type="number" id="${k}" min="0" value="0" inputmode="numeric"><button type="button" data-d="${k==="mins"?5:1}" data-k="${k}" aria-label="Increase ${l}">+</button></div></div>`).join("");
+$("steps").addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(!b)return;const i=$(b.dataset.k);i.value=Math.min(b.dataset.k==="mins"?150:999,Math.max(0,n(i.value)+ +b.dataset.d));saveDraft()});
 ["rating","phys"].forEach(k=>$(k).addEventListener("input",()=>{$(k+"O").textContent=$(k).value}));
+$("pc").addEventListener("input",()=>{$("pcO").textContent=$("pc").value+"%"});
 
 /* form */
 const FIELDS=["date","opp","us","them","rating","phys","notes",...STEPS.map(s=>s[0])];
 function readForm(){const m={date:$("date").value||today(),opp:$("opp").value.trim().slice(0,80),us:Math.max(0,n($("us").value)),them:Math.max(0,n($("them").value)),
   pos:POS.map(p=>p[0]).filter(p=>sel.has(p)),rating:n($("rating").value),phys:n($("phys").value),notes:$("notes").value.slice(0,4000)};
-  STEPS.forEach(([k])=>m[k]=Math.max(0,Math.round(n($(k).value))));return m}
+  m.pc=n($("pc").value);STEPS.forEach(([k])=>m[k]=Math.max(0,Math.round(n($(k).value))));return m}
 function fillForm(m){m=m||{};$("date").value=m.date||today();$("opp").value=m.opp||"";$("us").value=m.us??0;$("them").value=m.them??0;
   $("rating").value=m.rating??6.5;$("phys").value=m.phys??7;$("ratingO").textContent=$("rating").value;$("physO").textContent=$("phys").value;
-  $("notes").value=m.notes||"";STEPS.forEach(([k])=>$(k).value=m[k]??0);sel=new Set(m.pos||[]);paintPos();updateCalc()}
+  $("notes").value=m.notes||"";$("pc").value=m.pc??75;$("pcO").textContent=$("pc").value+"%";STEPS.forEach(([k])=>$(k).value=m[k]??(k==="mins"?(matches[0]&&matches[0].mins)||90:0));sel=new Set(m.pos||[]);paintPos();updateCalc()}
 function saveDraft(){updateCalc();if(editId)return;try{localStorage.setItem("ml-draft",JSON.stringify(readForm()))}catch(e){}}
 $("f").addEventListener("input",saveDraft);
 function resetForm(){editId=null;$("ftitle").textContent="Log a match";$("save").textContent="Save match";$("cancel").hidden=true;fillForm();try{localStorage.removeItem("ml-draft")}catch(e){}}
@@ -240,10 +267,10 @@ $("f").addEventListener("submit",async e=>{e.preventDefault();
 const DEF=new Set(["GK","CB","LB","RB","CDM"]);
 const WSPEC=[["Starting point",[["base","Everyone starts at",4,7,0.1]]],
  ["Attacking",[["goal","Goal",0,2,0.05],["goalDef","Extra per goal when playing defence",0,1,0.05],["assist","Assist",0,1.5,0.05],["cc","Chance created",0,0.6,0.01],["shot","Shot taken",0,0.3,0.01]]],
- ["On the ball",[["dc","Dribble completed",0,0.4,0.01],["dm","Dribble missed",-0.4,0,0.01],["missed","Pass missed",-0.3,0,0.01],["disp","Dispossessed",-0.4,0,0.01]]],
+ ["On the ball",[["dc","Dribble completed",0,0.4,0.01],["dm","Dribble missed",-0.4,0,0.01],["missed","Pass missed",-0.3,0,0.01],["pcw","Per % pass completion above or below 75%",0,0.06,0.005],["disp","Dispossessed",-0.4,0,0.01]]],
  ["Defending",[["won","Ball won",0,0.3,0.01],["wonDef","Extra per ball won when playing defence",0,0.2,0.01],["tw","Tackle won",0,0.4,0.01],["tl","Tackle lost",-0.4,0,0.01],["cs","Clean sheet (defensive positions)",0,1.5,0.05],["csGk","Clean sheet as goalkeeper",0,2,0.05],["conceded","Goal conceded (defensive positions)",-0.5,0,0.01]]],
  ["Result and fitness",[["win","Team won",0,1,0.05],["loss","Team lost",-1,0,0.05],["phys","Per physical point above or below 6",0,0.3,0.01]]]];
-const DEFW={base:6,goal:1,goalDef:0.3,assist:0.7,cc:0.25,shot:0.05,dc:0.12,dm:-0.05,missed:-0.06,disp:-0.1,won:0.08,wonDef:0.04,tw:0.12,tl:-0.1,cs:0.6,csGk:0.8,conceded:-0.12,win:0.3,loss:-0.3,phys:0.05};
+const DEFW={base:6,goal:1,goalDef:0.3,assist:0.7,cc:0.25,shot:0.05,dc:0.12,dm:-0.05,missed:-0.06,pcw:0.02,disp:-0.1,won:0.08,wonDef:0.04,tw:0.12,tl:-0.1,cs:0.6,csGk:0.8,conceded:-0.12,win:0.3,loss:-0.3,phys:0.05};
 let W={...DEFW};
 const pl=(c,w)=>c+" "+w+(c===1?"":"s");
 function calc(m){const ps=m.pos||[],d=ps.length?ps.filter(p=>DEF.has(p)).length/ps.length:0,gk=ps.includes("GK"),it=[];
@@ -261,6 +288,7 @@ function calc(m){const ps=m.pos||[],d=ps.length?ps.filter(p=>DEF.has(p)).length/
   add("Dispossessed "+n(m.disp)+"×",n(m.disp),W.disp);
   const r=res(m);if(r!=="D")add(r==="W"?"Team won":"Team lost",1,r==="W"?W.win:W.loss);
   if(d>0){if(n(m.them)===0)add("Clean sheet",1,gk?W.csGk:W.cs*d);else add(pl(n(m.them),"goal")+" conceded",n(m.them),W.conceded*d)}
+  if(m.pc!==undefined&&n(m.pc)!==75)add("Pass completion "+n(m.pc)+"%",n(m.pc)-75,W.pcw);
   if(n(m.phys)!==6)add("Physical "+n(m.phys)+"/10",n(m.phys)-6,W.phys);
   const v=Math.max(3,Math.min(10,W.base+it.reduce((a,x)=>a+x[1],0)));
   return{v:Math.round(v*10)/10,it:it.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))}}
@@ -275,7 +303,7 @@ function card(m){const r=res(m);const tk=n(m.tw)+n(m.tl);
   <div><div class="when">${esc(fmt(m.date))}</div><div class="vs">${n(m.us)}–${n(m.them)}${m.opp?" vs "+esc(m.opp):""}</div>
   <div class="chips">${(m.pos||[]).map(p=>`<span class="chip">${esc(p)}</span>`).join("")}</div></div>
   <div class="rate">${esc(r1(n(m.rating)))}<small>your rating</small>${badge(calc(m).v,"sm")}<small>stats rating</small></div>
-  <div class="stats" style="grid-column:1/-1"><span><b>${n(m.goals)}</b> goal${n(m.goals)===1?"":"s"}</span><span><b>${n(m.assists)}</b> assist${n(m.assists)===1?"":"s"}</span><span><b>${n(m.missed)}</b> passes missed</span><span><b>${n(m.won)}</b> balls won</span><span><b>${n(m.tw)}/${tk}</b> tackles won</span><span><b>${n(m.phys)}</b>/10 physical</span>${m.dc!==undefined?`<span><b>${n(m.dc)}/${n(m.dc)+n(m.dm)}</b> dribbles</span><span><b>${n(m.shots)}</b> shots</span><span><b>${n(m.cc)}</b> chances created</span><span><b>${n(m.disp)}</b> dispossessed</span>`:""}</div>
+  <div class="stats" style="grid-column:1/-1">${m.mins!==undefined?`<span><b>${n(m.mins)}</b> min</span>`:""}${m.pc!==undefined?`<span><b>${n(m.pc)}%</b> passing</span>`:""}<span><b>${n(m.goals)}</b> goal${n(m.goals)===1?"":"s"}</span><span><b>${n(m.assists)}</b> assist${n(m.assists)===1?"":"s"}</span><span><b>${n(m.missed)}</b> passes missed</span><span><b>${n(m.won)}</b> balls won</span><span><b>${n(m.tw)}/${tk}</b> tackles won</span><span><b>${n(m.phys)}</b>/10 physical</span>${m.dc!==undefined?`<span><b>${n(m.dc)}/${n(m.dc)+n(m.dm)}</b> dribbles</span><span><b>${n(m.shots)}</b> shots</span><span><b>${n(m.cc)}</b> chances created</span><span><b>${n(m.disp)}</b> dispossessed</span>`:""}</div>
   <details class="wd"><summary>Why ${esc(calc(m).v.toFixed(1))}?</summary>${whyList(calc(m))}</details>
   ${m.notes?`<p class="notes">${esc(m.notes)}</p>`:""}
   <div class="acts"><button class="btn" data-edit="${esc(m.id)}">Edit</button><button class="btn" data-del="${esc(m.id)}">Delete</button></div></article>`}
@@ -294,7 +322,7 @@ function renderTot(){const g=matches.length,w=matches.filter(m=>res(m)==="W").le
   $("tot").innerHTML=t.map(([v,l])=>`<div><b>${esc(v)}</b><span>${l}</span></div>`).join("")}
 
 /* progress */
-const METRICS=[["rating","Your rating",1],["calc","Stats rating",1],["phys","Physical",1],["missed","Passes missed",-1],["won","Balls won",1],["tacklePct","Tackle success %",1],["ga","Goals + assists",1],["shots","Shots",1],["cc","Chances created",1],["dribPct","Dribble success %",1],["disp","Dispossessed",-1]];
+const METRICS=[["rating","Your rating",1],["calc","Stats rating",1],["phys","Physical",1],["missed","Passes missed",-1],["pc","Pass completion %",1],["won","Balls won",1],["tacklePct","Tackle success %",1],["ga","Goals + assists",1],["shots","Shots",1],["cc","Chances created",1],["dribPct","Dribble success %",1],["disp","Dispossessed",-1]];
 const val=(m,k)=>k==="calc"?calc(m).v:k==="tacklePct"?(n(m.tw)+n(m.tl)?n(m.tw)/(n(m.tw)+n(m.tl))*100:null):k==="dribPct"?(n(m.dc)+n(m.dm)?n(m.dc)/(n(m.dc)+n(m.dm))*100:null):k==="ga"?n(m.goals)+n(m.assists):m[k]===undefined?null:n(m[k]);
 const mavg=(arr,k)=>{const v=arr.map(m=>val(m,k)).filter(x=>x!==null);return v.length?avg(v):null};
 let chartObs=null;
@@ -336,12 +364,12 @@ function renderProg(){const asc=[...matches].reverse();const box=$("prog");if(ch
   chartObs=new ResizeObserver(draw);chartObs.observe(s)}
 
 /* routing */
-const VIEWS=["log","history","progress","weights","backup"];
+const VIEWS=["log","history","progress","weights","compare","backup"];
 function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"log";
   VIEWS.forEach(x=>{$("v-"+x).hidden=x!==v;const a=document.querySelector(`nav a[data-v=${x}]`);if(x===v){a.setAttribute("aria-current","page");a.parentNode.scrollTo({left:a.offsetLeft-16})}else a.removeAttribute("aria-current")});
-  if(v==="progress")renderProg();if(v==="weights")renderW();if(v==="backup")renderBk()}
+  if(v==="progress")renderProg();if(v==="weights")renderW();if(v==="backup")renderBk();if(v==="compare")renderCmp()}
 addEventListener("hashchange",route);
-function renderAll(){renderTot();renderList();if(location.hash==="#progress")renderProg();if(location.hash==="#weights")renderW()}
+function renderAll(){renderTot();renderList();if(location.hash==="#progress")renderProg();if(location.hash==="#weights")renderW();if(location.hash==="#compare")renderCmp()}
 
 /* weights editor */
 const sgn=v=>(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(2);
@@ -355,9 +383,81 @@ $("wlist").addEventListener("input",e=>{const k=e.target.dataset.w;if(!k)return;
 $("wlist").addEventListener("change",e=>{if(e.target.dataset.w){renderAll();saveW()}});
 $("wreset").addEventListener("click",()=>{W={...DEFW};renderW();renderAll();updateCalc();saveW()});
 
+/* compare with pros */
+const GRP={FW:"Striker",W:"Winger",AM:"Attacking mid",CM:"Central mid",DM:"Defensive mid",FB:"Full-back",CB:"Centre-back"};
+const AXES=[["Shooting",["g","sh"]],["Creativity",["a","kp"]],["Dribbling",["dc","dp"]],["Passing",["pc"]],["Defending",["tw","rec"]],["Ball security",["-dis"]]];
+const CROWS=[["Goals","g",2],["Shots","sh",1],["Assists","a",2],["Chances created","kp",1],["Pass completion %","pc",0],["Dribbles completed","dc",1],["Dribble success %","dp",0],["Tackles won","tw",1],["Balls won","rec",1],["Dispossessed","dis",1,-1]];
+function pctile(k,v){if(v===null||v===undefined||!Number.isFinite(v))return null;const inv=k[0]==="-",key=inv?k.slice(1):k;let b=0;
+  PLAYERS.forEach(p=>{const x=p[key];if(inv?x>v:x<v)b++;else if(x===v)b+=.5});return b/PLAYERS.length*100}
+const axesOf=s=>AXES.map(([,ks])=>{const v=ks.map(k=>pctile(k,s[k[0]==="-"?k.slice(1):k])).filter(x=>x!==null);return v.length?avg(v):null});
+function youStats(){if(!matches.length)return null;let mins=0,assumed=0;const t={g:0,sh:0,a:0,kp:0,dc:0,dm:0,tw:0,rec:0,dis:0},pcs=[];
+  matches.forEach(m=>{const mi=n(m.mins);if(!mi)assumed++;mins+=mi||90;t.g+=n(m.goals);t.sh+=n(m.shots);t.a+=n(m.assists);t.kp+=n(m.cc);t.dc+=n(m.dc);t.dm+=n(m.dm);t.tw+=n(m.tw);t.rec+=n(m.won);t.dis+=n(m.disp);if(m.pc!==undefined)pcs.push(n(m.pc))});
+  const p=x=>x/mins*90;
+  return{g:p(t.g),sh:p(t.sh),a:p(t.a),kp:p(t.kp),dc:p(t.dc),dp:t.dc+t.dm?t.dc/(t.dc+t.dm)*100:null,tw:p(t.tw),rec:p(t.rec),dis:p(t.dis),pc:pcs.length?avg(pcs):null,mins,games:matches.length,assumed}}
+const PAX=new Map(PLAYERS.map(p=>[p.name,axesOf(p)]));
+function dist(a,b){let s=0,c=0;a.forEach((v,i)=>{if(v!==null&&b[i]!==null){s+=(v-b[i])**2;c++}});return c?Math.sqrt(s/c):1e9}
+const prof=()=>LS.get("ml-profile",{});
+const bmi=(h,w)=>h&&w?w/((h/100)**2):null;
+function cmpTxt(y,p){const nm=p.name.split(" ").slice(-1)[0],dh=y.h-p.h,dw=y.w-p.w;
+  const h=dh?`${Math.abs(dh)} cm ${dh>0?"taller":"shorter"} than ${nm}`:`the same height as ${nm}`,w=dw?`${Math.abs(dw)} kg ${dw>0?"heavier":"lighter"} than him`:"the same weight as him";
+  return `You are ${h} and ${w}.`}
+let cmpObs=null;
+["pl","pg"].forEach(id=>{const sel=$(id);const vals=id==="pl"?[...new Set(PLAYERS.map(p=>p.lg))]:Object.keys(GRP);vals.forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=id==="pl"?v:GRP[v];sel.appendChild(o)})});
+function renderPicks(){const q=$("ps").value.trim().toLowerCase(),lg=$("pl").value,g=$("pg").value,cur=LS.get("ml-cmp","");
+  const list=PLAYERS.filter(p=>(!lg||p.lg===lg)&&(!g||p.grp===g)&&(!q||(p.name+" "+p.club).toLowerCase().includes(q)));
+  $("plist").innerHTML=list.length?list.map(p=>`<button type="button" data-pn="${esc(p.name)}" aria-pressed="${p.name===cur}">${esc(p.name)} <small>${esc(p.pos)}</small></button>`).join(""):`<p class="hint">No players match.</p>`}
+function pickPlayer(name){LS.set("ml-cmp",name);renderCmp();setTimeout(()=>{const r=$("cmp");r&&r.scrollIntoView({behavior:"smooth",block:"start"})},50)}
+$("plist").addEventListener("click",e=>{const b=e.target.closest("[data-pn]");if(b)pickPlayer(b.dataset.pn)});
+$("cmp").addEventListener("click",e=>{const b=e.target.closest("[data-pn]");if(b)pickPlayer(b.dataset.pn)});
+["ps","pl","pg"].forEach(id=>$(id).addEventListener("input",renderPicks));
+["ph","pw","pb"].forEach(id=>$(id).addEventListener("change",()=>{const h=n($("ph").value),w=n($("pw").value);LS.set("ml-profile",{h:h>=120&&h<=230?h:null,w:w>=35&&w<=160?w:null,b:$("pb").value});renderCmp()}));
+function renderCmp(){const pr=prof();if(document.activeElement!==$("ph"))$("ph").value=pr.h||"";if(document.activeElement!==$("pw"))$("pw").value=pr.w||"";$("pb").value=pr.b||"";
+  const you=youStats(),ya=you?axesOf(you):null;
+  let name=LS.get("ml-cmp","");if(!PLAYERS.some(p=>p.name===name)){name=ya?[...PLAYERS].sort((a,b)=>dist(ya,PAX.get(a.name))-dist(ya,PAX.get(b.name)))[0].name:"Lionel Messi";LS.set("ml-cmp",name)}
+  renderPicks();
+  const P=PLAYERS.find(p=>p.name===name),pa=PAX.get(name);if(cmpObs){cmpObs.disconnect();cmpObs=null}
+  const f=(v,d)=>v===null||v===undefined?"–":(+v).toFixed(d);
+  const rows=CROWS.map(([l,k,d,dir])=>{const yv=you?you[k]:null,pv=P[k];const better=yv===null||yv===undefined?null:(yv-pv)*(dir||1)>0;
+    return`<tr><td>${l}${dir?' <span class="hint">(fewer is better)</span>':""}</td><td class="${better===null?"":better?"up":"dn"}">${f(yv,d)}</td><td>${f(pv,d)}</td></tr>`}).join("");
+  let gaps="";if(ya){const df=AXES.map(([l],i)=>[l,ya[i]===null||pa[i]===null?null:pa[i]-ya[i]]).filter(x=>x[1]!==null);
+    const lack=df.filter(x=>x[1]>5).sort((a,b)=>b[1]-a[1]),ahead=df.filter(x=>x[1]<-5).sort((a,b)=>a[1]-b[1]);
+    gaps=`<div class="cols"><div><h3>Where you're behind</h3>${lack.length?`<ul class="lk">${lack.slice(0,3).map(([l,v])=>`<li><b>${l}</b>: ${Math.round(v)} points behind</li>`).join("")}</ul>`:`<p class="hint">Nowhere by more than 5 points.</p>`}</div>
+    <div><h3>Where you're ahead</h3>${ahead.length?`<ul class="lk">${ahead.slice(0,3).map(([l,v])=>`<li><b>${l}</b>: ${Math.round(-v)} points ahead</li>`).join("")}</ul>`:`<p class="hint">Not yet. Keep logging.</p>`}</div></div>`}
+  const missing=ya?AXES.filter((_,i)=>ya[i]===null).map(a=>a[0]):[];
+  const sim=ya?[...PLAYERS].sort((a,b)=>dist(ya,PAX.get(a.name))-dist(ya,PAX.get(b.name))).slice(0,5):[];
+  const yb=bmi(pr.h,pr.w),pb=bmi(P.h,P.w);
+  const build=pr.h&&pr.w?[...PLAYERS].sort((a,b)=>Math.hypot(a.h-pr.h,a.w-pr.w)-Math.hypot(b.h-pr.h,b.w-pr.w)).slice(0,5):[];
+  $("cmp").innerHTML=`<div class="card"><div class="pk"><h2>${esc(P.name)}</h2><span class="hint">${esc(P.pos)} · ${esc(P.club)} · ${esc(P.lg)}</span></div>
+  <div class="leg" style="margin-top:10px">${ya?'<span><i style="background:var(--turf)"></i>You</span>':""}<span><i style="background:#1971c2"></i>${esc(P.name)}</span></div>
+  <div class="radar"><svg id="radar" role="img" aria-label="Hexagon chart comparing you with ${esc(P.name)} across six areas"></svg></div>
+  ${ya?"":`<p class="hint">Log a match to see your own shape on the chart.</p>`}
+  ${missing.length?`<p class="hint">Not enough data yet for: ${missing.join(", ")}. Log dribbles and pass completion to fill these in.</p>`:""}
+  ${you&&you.assumed?`<p class="hint">${you.assumed} older match${you.assumed>1?"es have":" has"} no minutes logged, so 90 minutes was assumed for ${you.assumed>1?"them":"it"}.</p>`:""}
+  ${gaps}</div>
+  <div class="card"><h2>Per 90 minutes</h2><div class="scroll"><table><thead><tr><th>Stat</th><th>You</th><th>${esc(P.name)}</th></tr></thead><tbody>${rows}</tbody></table></div>
+  ${you?`<p class="hint">Yours: ${you.games} match${you.games>1?"es":""}, ${Math.round(you.mins)} minutes in total, scaled to 90 minutes.</p>`:""}</div>
+  <div class="cols"><div class="card"><h2>Build</h2><table><thead><tr><th></th><th>You</th><th>${esc(P.name.split(" ").slice(-1)[0])}</th></tr></thead><tbody>
+  <tr><td>Height</td><td>${pr.h?pr.h+" cm":"–"}</td><td>${P.h} cm</td></tr><tr><td>Weight</td><td>${pr.w?pr.w+" kg":"–"}</td><td>${P.w} kg</td></tr>
+  <tr><td>BMI</td><td>${yb?yb.toFixed(1):"–"}</td><td>${pb.toFixed(1)}</td></tr></tbody></table>
+  ${pr.h&&pr.w?`<p class="hint">${esc(cmpTxt(pr,P))}${pr.b?" Your build: "+esc(pr.b.toLowerCase())+".":""}</p>
+  <h3>Pros with a build like yours</h3><ul class="lk">${build.map(p=>`<li><button class="linkbtn" data-pn="${esc(p.name)}">${esc(p.name)}</button> <span class="hint">${p.h} cm, ${p.w} kg · ${esc(GRP[p.grp])}</span></li>`).join("")}</ul>`:`<p class="hint">Add your height and weight above to compare builds.</p>`}</div>
+  <div class="card"><h2>Players who play like you</h2>${sim.length?`<ul class="lk">${sim.map(p=>`<li><button class="linkbtn" data-pn="${esc(p.name)}">${esc(p.name)}</button> <span class="hint">${esc(GRP[p.grp])} · ${Math.max(0,Math.round(100-dist(ya,PAX.get(p.name))))}% match</span></li>`).join("")}</ul><p class="hint">Based on the shape of your hexagon, not how good the numbers are.</p>`:`<p class="hint">Log a match to find your closest match.</p>`}</div></div>`;
+  const s=$("radar");
+  const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;const sm=W<420,cx=W/2,cy=H/2,R=Math.min(W/2-(sm?50:80),H/2-34);
+    const pt=(i,v)=>{const a=(-90+i*60)*Math.PI/180;return[cx+Math.cos(a)*R*v/100,cy+Math.sin(a)*R*v/100]};
+    const poly=(vals)=>vals.map((v,i)=>pt(i,v??0).join(",")).join(" ");
+    let g=[25,50,75,100].map(r=>`<polygon points="${poly([r,r,r,r,r,r])}" fill="none" stroke="var(--line)"/>`).join("")+AXES.map((_,i)=>{const[x,y]=pt(i,100);return`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="var(--line)"/>`}).join("");
+    g+=`<polygon points="${poly(pa)}" fill="#1971c2" fill-opacity=".18" stroke="#1971c2" stroke-width="2.5" stroke-linejoin="round"/>`;
+    if(ya)g+=`<polygon points="${poly(ya)}" fill="var(--turf)" fill-opacity=".3" stroke="var(--turf)" stroke-width="2.5" stroke-linejoin="round"/>`+ya.map((v,i)=>{const[x,y]=pt(i,v??0);return`<circle cx="${x}" cy="${y}" r="3.5" fill="var(--turf)"/>`}).join("");
+    g+=AXES.map(([l],i)=>{const[x,y]=pt(i,100),a=(-90+i*60)*Math.PI/180,c=Math.cos(a),lx=x+c*12,ly=y+Math.sin(a)*14+(Math.sin(a)<-.5?-6:Math.sin(a)>.5?12:4);
+      const anc=Math.abs(c)<.2?"middle":c>0?"start":"end";const yv=ya&&ya[i]!==null?Math.round(ya[i]):"–",pv=Math.round(pa[i]);
+      return`<text x="${lx}" y="${ly}" text-anchor="${anc}" font-size="${sm?12:13}" font-weight="600" fill="var(--ink)">${l}</text><text x="${lx}" y="${ly+15}" text-anchor="${anc}" font-size="12" fill="var(--mute)">${ya?`<tspan fill="var(--turf)" font-weight="700">${yv}</tspan> · `:""}<tspan fill="#1971c2" font-weight="700">${pv}</tspan></text>`}).join("");
+    s.innerHTML=g};
+  cmpObs=new ResizeObserver(draw);cmpObs.observe(s)}
+
 /* backup */
-const CSVCOLS=["date","opp","us","them","pos","rating","stats_rating","phys","missed","goals","assists","shots","cc","dc","dm","won","tw","tl","disp","notes"];
-const CSVHEAD=["Date","Opponent","Our goals","Their goals","Positions","Your rating","Stats rating","Physical","Passes missed","Goals","Assists","Shots","Chances created","Dribbles completed","Dribbles missed","Balls won","Tackles won","Tackles lost","Dispossessed","Remarks"];
+const CSVCOLS=["date","opp","us","them","pos","mins","pc","rating","stats_rating","phys","missed","goals","assists","shots","cc","dc","dm","won","tw","tl","disp","notes"];
+const CSVHEAD=["Date","Opponent","Our goals","Their goals","Positions","Minutes","Pass completion % (guess)","Your rating","Stats rating","Physical","Passes missed","Goals","Assists","Shots","Chances created","Dribbles completed","Dribbles missed","Balls won","Tackles won","Tackles lost","Dispossessed","Remarks"];
 const csvCell=v=>{v=String(v??"");if(/^[=+\-@]/.test(v))v="'"+v;return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 function toCSV(){return [CSVHEAD.join(","),...[...matches].reverse().map(m=>CSVCOLS.map(k=>csvCell(k==="pos"?(m.pos||[]).join(" "):k==="stats_rating"?calc(m).v:m[k])).join(","))].join("\r\n")}
 async function giveFile(name,type,text){const f=new File([text],name,{type});
@@ -367,7 +467,7 @@ function renderBk(){const lb=LS.get("ml-lastbackup",0);$("bkinfo").textContent=`
 $("exJson").addEventListener("click",async()=>{const ok=await giveFile(`match-log-backup-${today()}.json`,"application/json",JSON.stringify({app:"match-log",version:1,exported:new Date().toISOString(),weights:W,matches},null,1));
   if(ok){LS.set("ml-lastbackup",Date.now());renderBk();checkBackup();$("bkst").textContent="Backup exported."}});
 $("exCsv").addEventListener("click",()=>giveFile(`match-log-${today()}.csv`,"text/csv",toCSV()));
-const NUMK=["us","them","rating","phys","missed","goals","assists","won","tw","tl","dc","dm","shots","cc","disp","created","updated"];
+const NUMK=["mins","pc","us","them","rating","phys","missed","goals","assists","won","tw","tl","dc","dm","shots","cc","disp","created","updated"];
 function clean(m){if(!m||typeof m!=="object"||!/^\d{4}-\d{2}-\d{2}$/.test(String(m.date)))return null;
   const o={id:String(m.id||newId()).slice(0,60),date:String(m.date),opp:String(m.opp||"").slice(0,80),notes:String(m.notes||"").slice(0,4000),pos:Array.isArray(m.pos)?m.pos.map(String).filter(p=>POS.some(q=>q[0]===p)):[]};
   NUMK.forEach(k=>{if(m[k]!==undefined&&Number.isFinite(+m[k]))o[k]=+m[k]});return o}
