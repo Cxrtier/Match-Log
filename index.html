@@ -88,6 +88,16 @@ select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:
 .pk{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}.pk h2{margin:0}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
 .lk li{margin-bottom:6px}.linkbtn{background:none;border:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;padding:4px 0;min-height:32px;text-align:left}
+.pcs{display:grid;grid-template-columns:repeat(2,minmax(0,230px));gap:clamp(10px,3vw,28px);justify-content:center;margin:14px 0}
+.pc{position:relative;overflow:hidden;border-radius:18px 18px 44px 44px;padding:14px 12px 22px;text-align:center;font-family:"Barlow Condensed",sans-serif;color:var(--ci);background:var(--cb);box-shadow:0 6px 18px rgba(0,0,0,.28)}
+.pc::before{content:"";position:absolute;width:150%;aspect-ratio:1;left:-25%;top:-62%;border:2px solid currentColor;border-radius:50%;opacity:.14}
+.pc>*{position:relative}.pc.bronze{--cb:#80502c;--ci:#fff3e6}.pc.silver{--cb:#c3cbd0;--ci:#1c2429}.pc.gold{--cb:#e2b93b;--ci:#2a2004}.pc.elite{--cb:#0f3d24;--ci:#ffd83d}
+.pct{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px;text-align:left}
+.pct b{display:block;font-size:clamp(38px,11vw,54px);line-height:.9;font-weight:800}.pct span{font-size:18px;font-weight:700}
+.pct svg{width:100%;max-height:92px}
+.pcn{font-weight:800;font-size:clamp(17px,4.8vw,22px);line-height:1.05;min-height:calc(2.1em + 12px);display:grid;place-items:center;margin:8px 0;padding:5px 0;border-block:1px solid currentColor;overflow-wrap:anywhere}
+.pcg{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px}.pcg div{font-size:16px;font-weight:600}.pcg b{font-size:21px;font-weight:800;margin-right:4px}
+.pcf{font:600 13px Barlow,sans-serif;margin-top:8px}
 .badge{display:inline-grid;place-items:center;min-width:56px;height:44px;padding:0 10px;border-radius:10px;font:800 28px/1 "Barlow Condensed",sans-serif;color:#fff}
 .badge.sm{min-width:42px;height:30px;font-size:20px;border-radius:7px;margin-top:6px}
 .calc{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:16px;background:var(--bg)}
@@ -166,7 +176,8 @@ th{font-size:13px;color:var(--mute);font-weight:600}
 <section id="v-compare" hidden>
 <div class="card"><h2>You vs the pros</h2>
 <p style="margin-top:-6px">Your logged matches, scaled to per 90 minutes, compared with well-known professionals. Each area is scored 0–100 against the players in this list, so 50 means middle of the pack.</p>
-<div class="row"><div><label for="ph">Your height (cm)</label><input type="number" id="ph" inputmode="numeric" min="120" max="230" placeholder="e.g. 178"></div>
+<div class="row"><div><label for="pn">Name on your card</label><input id="pn" maxlength="24" autocomplete="off" placeholder="e.g. your surname"></div>
+<div><label for="ph">Your height (cm)</label><input type="number" id="ph" inputmode="numeric" min="120" max="230" placeholder="e.g. 178"></div>
 <div><label for="pw">Your weight (kg)</label><input type="number" id="pw" inputmode="numeric" min="35" max="160" placeholder="e.g. 72"></div>
 <div><label for="pb">Your build</label><select id="pb"><option value="">Choose…</option><option>Slim</option><option>Average</option><option>Athletic</option><option>Muscular</option><option>Stocky</option></select></div></div>
 </div>
@@ -401,6 +412,26 @@ const bmi=(h,w)=>h&&w?w/((h/100)**2):null;
 function cmpTxt(y,p){const nm=p.name.split(" ").slice(-1)[0],dh=y.h-p.h,dw=y.w-p.w;
   const h=dh?`${Math.abs(dh)} cm ${dh>0?"taller":"shorter"} than ${nm}`:`the same height as ${nm}`,w=dw?`${Math.abs(dw)} kg ${dw>0?"heavier":"lighter"} than him`:"the same weight as him";
   return `You are ${h} and ${w}.`}
+/* player cards: same axes as the hexagon, mapped 0-100 -> 45-95. Overall is weighted by position, then scaled within that position. */
+const CAB=["SHO","CRE","DRI","PAS","DEF","SEC"];
+const CW={FW:[.6,.15,.1,.05,0,.1],W:[.3,.3,.3,.05,.05,0],AM:[.25,.35,.2,.1,.1,0],CM:[.05,.2,.15,.25,.25,.1],DM:[0,.1,.1,.3,.4,.1],FB:[.05,.25,.15,.15,.3,.1],CB:[0,0,.05,.35,.4,.2]};
+const P2G={CB:"CB",LB:"FB",RB:"FB",CDM:"DM",CM:"CM",CAM:"AM",LM:"W",RM:"W",LW:"W",RW:"W",ST:"FW"};
+const cstat=v=>v===null?null:45+v/2;
+function rawOvr(ax,g){let t=0,w=0;ax.forEach((v,i)=>{if(v!==null){t+=cstat(v)*CW[g][i];w+=CW[g][i]}});return w?t/w:null}
+const GS=Object.fromEntries(Object.keys(CW).map(g=>{const v=PLAYERS.filter(p=>p.grp===g).map(p=>rawOvr(PAX.get(p.name),g)),m=avg(v);return[g,[m,Math.sqrt(avg(v.map(x=>(x-m)**2)))||1]]}));
+const ovr=(ax,g)=>{const r=rawOvr(ax,g);return r===null?null:Math.round(Math.max(40,Math.min(97,84+(r-GS[g][0])/GS[g][1]*3.5)))};
+function mainPos(){const c={};matches.forEach(m=>(m.pos||[]).forEach(p=>{if(P2G[p])c[p]=(c[p]||0)+1}));const e=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];return e?e[0]:null}
+function pcard(name,pos,o,ax,foot){const t=o>=88?"elite":o>=75?"gold":o>=65?"silver":"bronze";
+  return`<div class="pc ${t}" role="group" aria-label="${esc(name)}, overall ${o}"><div class="pct"><div><b>${o}</b><span>${esc(pos)}</span></div><svg viewBox="0 0 100 90" aria-hidden="true"><path d="M34 6 8 20l9 22 11-5v47h44V37l11 5 9-22L66 6c-4 9-28 9-32 0Z" fill="currentColor" opacity=".9"/><path d="M50 13v71" stroke="var(--cb)" stroke-width="7" opacity=".55"/></svg></div>
+  <div class="pcn">${esc(name)}</div><div class="pcg">${ax.map((v,i)=>`<div><b>${v===null?"–":Math.round(cstat(v))}</b>${CAB[i]}</div>`).join("")}</div><div class="pcf">${esc(foot)}</div></div>`}
+function cardsHTML(pr,ya,P,pa){const po=ovr(pa,P.grp),pos=mainPos(),pc=pcard(P.name,P.pos,po,pa,P.club);
+  let mine="",txt="Log a match to get your own card.";
+  if(ya&&!pos)txt="Cards need at least one match in an outfield position.";
+  if(ya&&pos){const yo=ovr(ya,P2G[pos]),g=matches.length;mine=pcard(pr.nm||"You",pos,yo,ya,g+" match"+(g>1?"es":""));
+    const r=1+PLAYERS.filter(p=>ovr(PAX.get(p.name),p.grp)>yo).length,win=AXES.filter((_,i)=>ya[i]!==null&&Math.round(cstat(ya[i]))>Math.round(cstat(pa[i]))).map(a=>a[0].toLowerCase());
+    const d=yo-po;txt=`${d?`You're ${Math.abs(d)} overall ${d>0?"above":"below"} ${P.name}`:`You're level with ${P.name} overall`}, and ${win.length?`you beat them on ${win.join(", ").replace(/, ([^,]*)$/," and $1")}`:"they beat or match you on every stat"}. Your card would rank ${r} of ${PLAYERS.length+1} against the pros in this list.${g<5?` It's based on only ${g} match${g>1?"es":""}, so expect it to move a lot until you've logged about 5.`:""}`}
+  return`<div class="card"><h2>Player cards</h2><div class="pcs">${mine}${pc}</div><p>${esc(txt)}</p>
+  <p class="hint">SHO shooting, CRE creativity, DRI dribbling, PAS passing, DEF defending, SEC ball security (losing the ball less). Both cards are worked out from the per-90 stats in this app with the same formula. They aren't EA's official ratings, and there's no pace because it isn't logged. Overall depends on position, using the one you play most.</p></div>`}
 let cmpObs=null;
 ["pl","pg"].forEach(id=>{const sel=$(id);const vals=id==="pl"?[...new Set(PLAYERS.map(p=>p.lg))]:Object.keys(GRP);vals.forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=id==="pl"?v:GRP[v];sel.appendChild(o)})});
 function renderPicks(){const q=$("ps").value.trim().toLowerCase(),lg=$("pl").value,g=$("pg").value,cur=LS.get("ml-cmp","");
@@ -410,8 +441,8 @@ function pickPlayer(name){LS.set("ml-cmp",name);renderCmp();setTimeout(()=>{cons
 $("plist").addEventListener("click",e=>{const b=e.target.closest("[data-pn]");if(b)pickPlayer(b.dataset.pn)});
 $("cmp").addEventListener("click",e=>{const b=e.target.closest("[data-pn]");if(b)pickPlayer(b.dataset.pn)});
 ["ps","pl","pg"].forEach(id=>$(id).addEventListener("input",renderPicks));
-["ph","pw","pb"].forEach(id=>$(id).addEventListener("change",()=>{const h=n($("ph").value),w=n($("pw").value);LS.set("ml-profile",{h:h>=120&&h<=230?h:null,w:w>=35&&w<=160?w:null,b:$("pb").value});renderCmp()}));
-function renderCmp(){const pr=prof();if(document.activeElement!==$("ph"))$("ph").value=pr.h||"";if(document.activeElement!==$("pw"))$("pw").value=pr.w||"";$("pb").value=pr.b||"";
+["pn","ph","pw","pb"].forEach(id=>$(id).addEventListener("change",()=>{const h=n($("ph").value),w=n($("pw").value);LS.set("ml-profile",{nm:$("pn").value.trim().slice(0,24),h:h>=120&&h<=230?h:null,w:w>=35&&w<=160?w:null,b:$("pb").value});renderCmp()}));
+function renderCmp(){const pr=prof();if(document.activeElement!==$("pn"))$("pn").value=pr.nm||"";if(document.activeElement!==$("ph"))$("ph").value=pr.h||"";if(document.activeElement!==$("pw"))$("pw").value=pr.w||"";$("pb").value=pr.b||"";
   const you=youStats(),ya=you?axesOf(you):null;
   let name=LS.get("ml-cmp","");if(!PLAYERS.some(p=>p.name===name)){name=ya?[...PLAYERS].sort((a,b)=>dist(ya,PAX.get(a.name))-dist(ya,PAX.get(b.name)))[0].name:"Lionel Messi";LS.set("ml-cmp",name)}
   renderPicks();
@@ -434,6 +465,7 @@ function renderCmp(){const pr=prof();if(document.activeElement!==$("ph"))$("ph")
   ${missing.length?`<p class="hint">Not enough data yet for: ${missing.join(", ")}. Log dribbles and pass completion to fill these in.</p>`:""}
   ${you&&you.assumed?`<p class="hint">${you.assumed} older match${you.assumed>1?"es have":" has"} no minutes logged, so 90 minutes was assumed for ${you.assumed>1?"them":"it"}.</p>`:""}
   ${gaps}</div>
+  ${cardsHTML(pr,ya,P,pa)}
   <div class="card"><h2>Per 90 minutes</h2><div class="scroll"><table><thead><tr><th>Stat</th><th>You</th><th>${esc(P.name)}</th></tr></thead><tbody>${rows}</tbody></table></div>
   ${you?`<p class="hint">Yours: ${you.games} match${you.games>1?"es":""}, ${Math.round(you.mins)} minutes in total, scaled to 90 minutes.</p>`:""}</div>
   <div class="cols"><div class="card"><h2>Build</h2><table><thead><tr><th></th><th>You</th><th>${esc(P.name.split(" ").slice(-1)[0])}</th></tr></thead><tbody>

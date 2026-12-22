@@ -1,5 +1,5 @@
 // Match Log offline cache. Bump VERSION when you upload new app files.
-const VERSION = "match-log-v2";
+const VERSION = "match-log-v3";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "players.js"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
